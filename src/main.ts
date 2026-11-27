@@ -266,7 +266,7 @@ $("#card .close").onclick = () => {
   flows.clear();
 };
 
-function flyToBlock(n: number, i: number): void {
+function flyToBlock(n: number, i: number, quiet = false): void {
   if (mode !== "chain") {
     mode = "chain";
     document.querySelectorAll<HTMLButtonElement>("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "chain"));
@@ -276,7 +276,13 @@ function flyToBlock(n: number, i: number): void {
   }
   director.flyOrbit(new THREE.Vector3(0, CHAIN_Y, HEAD_Z), 22, 0.75, 0.42, 2.2);
   warpTo(n, () => {
-    blocksLite([n]).then(() => openChainItem(n, i));
+    blocksLite([n]).then((bs) => {
+      // an address search keeps its own card and streams; only the block is marked
+      if (quiet) {
+        if (bs[0]) chain.addBlock(bs[0]);
+        chain.select(n, -1);
+      } else openChainItem(n, i);
+    });
   });
 }
 
@@ -312,7 +318,7 @@ async function searchFor(qRaw: string): Promise<void> {
     if (txs.length) {
       const latest = txs[0];
       searchNote(`Latest in block ${fmt(latest.block)}. Flying there.`);
-      flyToBlock(latest.block, -1);
+      flyToBlock(latest.block, -1, true);
       blocksLite([latest.block]).then(() => flows.showAddress(q, txs, chain, (n) => flyToBlock(n, -1)));
     } else searchNote("No recent transactions found in the index.");
     return;

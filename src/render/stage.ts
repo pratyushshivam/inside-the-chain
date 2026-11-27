@@ -3,7 +3,6 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 /** Shared uniforms every shader reads. */
 export const U = {
@@ -32,7 +31,13 @@ export class Stage {
     this.camera.position.set(46, 46, 128);
 
     this.scene.add(this.camera);
-    this.scene.add(makeSky());
+    // the nebula sky is costly per pixel: bake it once into a cube map
+    const skyScene = new THREE.Scene();
+    skyScene.add(makeSky());
+    const cubeRT = new THREE.WebGLCubeRenderTarget(this.mobile ? 512 : 1024, { type: THREE.HalfFloatType });
+    const cubeCam = new THREE.CubeCamera(1, 400000, cubeRT);
+    cubeCam.update(this.renderer, skyScene);
+    this.scene.background = cubeRT.texture;
     this.scene.add(makeStars(this.mobile ? 2200 : 4200));
 
     this.composer = new EffectComposer(this.renderer);
@@ -41,14 +46,14 @@ export class Stage {
     this.composer.addPass(this.bloom);
     this.finish = new ShaderPass(FINISH);
     this.composer.addPass(this.finish);
-    this.composer.addPass(new OutputPass());
     this.resize();
     addEventListener("resize", () => this.resize());
   }
 
   pixelRatio(): number {
-    const cap = this.quality === 2 ? (this.mobile ? 1.75 : 1.5) : this.quality === 1 ? 1.15 : 0.85;
-    return Math.min(devicePixelRatio || 1, cap);
+    const base = Math.min(devicePixelRatio || 1, this.mobile ? 1.75 : 1.5);
+    // lower rungs render fewer pixels; bloom and grain hide the softness
+    return base * (this.quality === 2 ? 1 : this.quality === 1 ? 0.82 : 0.66);
   }
 
   resize(): void {
@@ -112,6 +117,8 @@ const FINISH = {
       float v = smoothstep(0.95, 0.25, length(q * vec2(1.0, 0.85)));
       c *= mix(0.62, 1.0, v);
       c += uFlash * 0.05 * vec3(0.85, 0.92, 1.0) * v;
+      c = max(c, 0.0);
+      c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
       c += (h(vUv * 1000.0 + fract(uTime * 7.0)) - 0.5) * 0.018;
       gl_FragColor = vec4(c, 1.0);
     }`,
