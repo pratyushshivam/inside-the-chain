@@ -64,7 +64,7 @@ const forge = new Forge({
     const pct = seenPctByBlock.get(b.number) ?? 0;
     const n = b.txs?.length ?? 0;
     const who = extraText(b.extraData);
-    sigil.show(who ?? `Block ${fmt(b.number)}`, who ? `sealed block ${fmt(b.number)} · ${fmt(n)} transactions` : `${fmt(n)} transactions sealed`, new THREE.Vector3(0, CHAIN_Y + 13, 0), now(), 30, 3.5);
+    sigil.show(who ?? `Block ${fmt(b.number)}`, who ? `sealed block ${fmt(b.number)} · ${fmt(n)} transactions` : `${fmt(n)} transactions sealed`, new THREE.Vector3(0, CHAIN_Y + 13, 0), now(), 30 * Math.min(1, innerWidth / innerHeight / 1.3), 3.5);
     if (!pov.active) caption(
       "Block sealed",
       `Block ${fmt(b.number)}: ${fmt(n)} transactions`,
@@ -547,7 +547,7 @@ function updateLive(): void {
     const n = lastBlock.txs?.length ?? 0;
     $("#liveBlock").innerHTML = `Block <b>${fmt(lastBlock.number)}</b> · <span class="num">${ago(performance.now() - lastBlockAt)}</span> ago · ${fmt(n)} transactions`;
   }
-  $("#livePool").innerHTML = `${fmt(ocean.count)} pending in view · ${txRate.toFixed(0)} new a second · epoch ${fmt(epoch.epoch)}, slot ${epoch.slotInEpoch + 1} of 32`;
+  $("#livePool").innerHTML = `${fmt(ocean.count)} pending in view · ${txRate.toFixed(0)} new a second<span class="ep"> · epoch ${fmt(epoch.epoch)}, slot ${epoch.slotInEpoch + 1} of 32</span>`;
   const hint = $("#introHint");
   if (hint) hint.textContent = ocean.count > 0 ? `${fmt(ocean.count)} transactions heard so far` : "Connecting to the network…";
 }

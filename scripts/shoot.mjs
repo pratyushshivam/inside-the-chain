@@ -15,7 +15,8 @@ const server = await createServer({ root: process.cwd(), server: { port: 5270, s
 await server.listen();
 const url = server.resolvedUrls.local[0] + query;
 const browser = await chromium.launch({ channel: "chrome", headless: false, args: ["--autoplay-policy=no-user-gesture-required"] });
-const page = await browser.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, ...(process.env.RECORD ? { recordVideo: { dir: process.env.RECORD, size: { width: +w, height: +h } } } : {}), ...(process.env.MOBILE ? { isMobile: true, hasTouch: true } : {}) });
+const page = await ctx.newPage();
 page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log("[page]", m.type(), m.text().slice(0, 300)); });
 page.on("pageerror", (e) => console.log("[pageerror]", e.message));
 await page.goto(url);
@@ -26,5 +27,6 @@ for (const s of steps) {
   if (s.click) await page.mouse.click(s.click[0], s.click[1]);
   if (s.key) await page.keyboard.press(s.key);
 }
+await ctx.close();
 await browser.close();
 await server.close();

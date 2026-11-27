@@ -83,8 +83,9 @@ export function extraText(extra: string): string | null {
   }
   const parts = s.split("\u0000").filter((p) => p.trim().length >= 3);
   if (!parts.length) return null;
-  const best = parts.sort((a, b) => b.length - a.length)[0].trim();
-  return best.length >= 3 ? best : null;
+  // client strings come RLP-packed ("geth", "go1.21.6", "linux"): join the readable pieces
+  const text = parts.map((p) => p.trim()).join(" ").trim();
+  return text.length >= 3 ? text : null;
 }
 
 /** A short, deterministic number in [0,1) from a hex hash. */
