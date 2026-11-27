@@ -37,7 +37,7 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", alpha: false });
     this.renderer.setClearColor(0x020309, 1);
     this.renderer.toneMapping = THREE.NoToneMapping;
-    this.camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.5, 400000);
+    this.camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.5, 600000);
     this.camera.position.set(46, 46, 128);
 
     this.scene.add(this.camera);

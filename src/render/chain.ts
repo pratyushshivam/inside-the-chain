@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 import {
-  CHAIN_Y, FORKS, HEAD_Z, MERGE_BLOCK, MID_RANGE, NEAR_RANGE, SLAB_D, SLAB_W, SPACING, compress, slabCell, slabHeight,
+  CHAIN_Y, FAR_END, FORKS, HEAD_Z, arcOffset, MERGE_BLOCK, MID_RANGE, NEAR_RANGE, SLAB_D, SLAB_W, SPACING, compress, slabCell, slabHeight,
 } from "../config.ts";
 import { hashUnit } from "../data/parse.ts";
 import { SUM_STRIDE, type Summaries } from "../data/summaries.ts";
@@ -259,7 +259,11 @@ export class Chain {
     // gates
     for (const g of this.gates) {
       const d = g.n - f;
-      g.mesh.position.set(0, CHAIN_Y, HEAD_Z + compress(d) * SPACING);
+      const c = compress(d);
+      const off = arcOffset(c);
+      g.mesh.position.set(off.x, CHAIN_Y + off.y, HEAD_Z + c * SPACING);
+      // far gates grow so they still read against the sky
+      g.mesh.scale.setScalar(Math.max(1, Math.abs(c * SPACING) / 2500));
       const vis = g.n <= this.headVisible;
       g.mesh.visible = vis;
       (g.mesh.material as THREE.ShaderMaterial).uniforms.uA.value = Math.abs(d) < 2 ? 1.4 : 0.85;
@@ -441,6 +445,16 @@ const COMMON = /* glsl */ `
     float c = MID + FARK * log(1.0 + (a - MID) / FARK);
     return d < 0.0 ? -c : c;
   }
+  // GLSL twin of arcOffset in config.ts
+  vec3 arcOff(float c) {
+    float a = abs(c);
+    if (a <= MID) return vec3(0.0);
+    float e = (a - MID) * SPACING;
+    float t = min(1.0, (a - MID) / (${FAR_END.toFixed(1)} - MID));
+    float k = t * t * (3.0 - 2.0 * t);
+    float side = c < 0.0 ? 1.0 : -1.0;
+    return vec3(side * sin(t * 3.14159265) * e * 0.3, e * 0.8 * k + e * 0.07, 0.0);
+  }
   vec3 eraColour(int n, float blobs) {
     vec3 pow_ = vec3(1.0, 0.66, 0.33);
     vec3 pos_ = vec3(0.5, 0.8, 1.0);
@@ -571,14 +585,15 @@ const RIBBON_VS = /* glsl */ `
     vec4 s = summary(n);
     float txs = s.y;
     float z = uZ0 + compressD(d) * SPACING;
-    vec3 centre = vec3(0.0, CHAIN_Y, z);
+    vec3 centre = vec3(0.0, CHAIN_Y, z) + arcOff(compressD(d));
     // a ribbon that always turns its face to the eye
     vec3 toCam = normalize(cameraPosition - centre);
     vec3 side = normalize(cross(vec3(0.0, 0.0, 1.0), toCam));
-    float width = 1.2 + 5.0 * clamp(txs / 900.0, 0.0, 1.0);
+    // a thread that keeps a few pixels of width however far it reaches
+    float width = (1.2 + 5.0 * clamp(txs / 900.0, 0.0, 1.0)) * max(1.0, distance(cameraPosition, centre) / 450.0);
     vec3 p = centre + side * aSide * width;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-    vC = eraColour(n, s.w) * (0.15 + 0.4 * s.x);
+    vC = eraColour(n, s.w) * (0.22 + 0.55 * s.x);
     float ad = abs(d);
     // takes over where the slabs end; nothing past the head
     vA = smoothstep(MID * 0.7, MID * 1.05, ad) * (n - 500 <= uHead ? 1.0 : 0.0);

@@ -46,6 +46,24 @@ export function compress(d: number): number {
   return d < 0 ? -c : c;
 }
 
+/** Compressed length of the whole history, in blocks of drawn distance. */
+export const FAR_END = MID_RANGE + FAR_K * Math.log(1 + 27_000_000 / FAR_K);
+
+/**
+ * Past the slab range the chain rises in a long arc across the sky, so the
+ * whole history spans the heavens instead of collapsing into one point.
+ * Takes a compressed signed distance; returns the world offset (x, y).
+ */
+export function arcOffset(c: number): { x: number; y: number } {
+  const a = Math.abs(c);
+  if (a <= MID_RANGE) return { x: 0, y: 0 };
+  const e = (a - MID_RANGE) * SPACING;
+  const t = Math.min(1, (a - MID_RANGE) / (FAR_END - MID_RANGE));
+  const k = t * t * (3 - 2 * t);
+  const side = c < 0 ? 1 : -1;
+  return { x: side * Math.sin(t * Math.PI) * e * 0.3, y: e * 0.8 * k + e * 0.07 };
+}
+
 /** Inverse of compress. */
 export function decompress(c: number): number {
   const a = Math.abs(c);

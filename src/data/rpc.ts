@@ -121,7 +121,8 @@ export function putFull(b: Block): void {
 /** Headers plus transaction hashes for many blocks, batched, cached. */
 export async function blocksLite(numbers: number[]): Promise<Block[]> {
   const want = [...new Set(numbers)].filter((n) => n >= 0 && !blockCache.has(n) && !fullCache.has(n));
-  const CHUNK = 10;
+  // free tiers refuse large batches (dRPC answers 400 above a few calls)
+  const CHUNK = 3;
   const jobs: Promise<void>[] = [];
   for (let i = 0; i < want.length; i += CHUNK) {
     const chunk = want.slice(i, i + CHUNK);

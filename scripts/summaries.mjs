@@ -8,7 +8,7 @@
 //   node scripts/summaries.mjs --pack     write public/data/summaries.bin
 import { appendFileSync, existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
-const RPCS = ["https://eth.drpc.org", "https://1rpc.io/eth", "https://0xrpc.io/eth"];
+const RPCS = ["https://eth.drpc.org", "https://ethereum-rpc.publicnode.com", "https://0xrpc.io/eth"];
 const CACHE = "data-cache/summaries.jsonl";
 const OUT = "public/data/summaries.bin";
 const OFFSETS = [250, 750];
@@ -48,7 +48,7 @@ async function fetchAll() {
   const want = [];
   for (let k = 0; k < segments; k++) for (const o of OFFSETS) if (!have.has(k * 1000 + o)) want.push(k * 1000 + o);
   console.log(`head ${head}, ${segments} full segments, ${want.length} headers to fetch`);
-  const BATCH = 10;
+  const BATCH = 3;
   let done = 0;
   const t0 = Date.now();
   const lanes = RPCS.map((url) => ({ url, fails: 0 }));
@@ -90,19 +90,31 @@ async function fetchAll() {
 
 function pack() {
   const have = load();
+  // every full segment below the highest one read; a gap borrows its nearest neighbour
+  // (reported, so a final pack can be checked to have none)
   let segments = 0;
-  while (OFFSETS.every((o) => have.has(segments * 1000 + o))) segments++;
+  for (const n of have.keys()) segments = Math.max(segments, Math.floor(n / 1000) + 1);
+  let gaps = 0;
+  const near = (n) => {
+    if (have.has(n)) return have.get(n);
+    gaps++;
+    for (let d = 1000; d < 5e6; d += 1000) {
+      if (have.has(n - d)) return have.get(n - d);
+      if (have.has(n + d)) return have.get(n + d);
+    }
+    throw new Error("no data near " + n);
+  };
   // 8 float32 per segment: t, gasUsed, gasLimit, txCount, baseFee(gwei), size(bytes), blobGas, spare
   const f = new Float32Array(segments * 8);
   for (let k = 0; k < segments; k++) {
-    const rs = OFFSETS.map((o) => have.get(k * 1000 + o));
+    const rs = OFFSETS.map((o) => near(k * 1000 + o));
     const avg = (key) => rs.reduce((s, r) => s + r[key], 0) / rs.length;
     f.set([rs[0].t - 1438269973, avg("gu"), avg("gl"), avg("tx"), avg("bf") / 1e9, avg("sz"), avg("blob"), 0], k * 8);
   }
   mkdirSync("public/data", { recursive: true });
   const header = new Uint32Array([0x43484e31, segments, 8, 1438269973]);
   writeFileSync(OUT, Buffer.concat([Buffer.from(header.buffer), Buffer.from(f.buffer)]));
-  console.log(`packed ${segments} segments -> ${OUT} (${(16 + f.byteLength) / 1024 | 0} KB)`);
+  console.log(`packed ${segments} segments -> ${OUT} (${(16 + f.byteLength) / 1024 | 0} KB), ${gaps} headers borrowed from neighbours`);
 }
 
 if (process.argv.includes("--pack")) pack();

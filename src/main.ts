@@ -583,7 +583,10 @@ const gateEls = new Map<number, HTMLDivElement>();
 function updateLabels(): void {
   const show = mode === "chain" || !!warp;
   const v = new THREE.Vector3();
-  for (const g of chain.gateList()) {
+  // nearest gates claim their place first; a label that would overlap one is left out
+  const placed: { x: number; y: number }[] = [];
+  const gates = chain.gateList().sort((a, b) => stage.camera.position.distanceTo(a.pos) - stage.camera.position.distanceTo(b.pos));
+  for (const g of gates) {
     let el = gateEls.get(g.n);
     if (!el) {
       el = document.createElement("div");
@@ -596,9 +599,13 @@ function updateLabels(): void {
     v.y += g.n === 0 ? 9 : 11.5;
     const d = stage.camera.position.distanceTo(g.pos);
     v.project(stage.camera);
-    const on = show && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && d < 12000;
-    el.style.opacity = on ? String(Math.min(1, 2400 / d)) : "0";
-    if (on) el.style.transform = `translate(${(v.x * 0.5 + 0.5) * innerWidth}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`;
+    const sx = (v.x * 0.5 + 0.5) * innerWidth;
+    const sy = (-v.y * 0.5 + 0.5) * innerHeight;
+    let on = show && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && d < 400000;
+    if (on && placed.some((p) => Math.abs(p.x - sx) < 150 && Math.abs(p.y - sy) < 36)) on = false;
+    if (on) placed.push({ x: sx, y: sy });
+    el.style.opacity = on ? String(Math.max(0.45, Math.min(1, 2400 / d))) : "0";
+    if (on) el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
   }
   const tip = document.querySelector<HTMLDivElement>(".tip") ?? (() => {
     const d = document.createElement("div");
