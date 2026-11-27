@@ -527,7 +527,7 @@ const GLASS_FS = /* glsl */ `
     float px = vDist * 0.0016;
     float edge = exp(-b / max(0.02, px) * 1.2);
     float far = smoothstep(80.0, 600.0, vDist);
-    float face = mix(0.02, 0.07, far);
+    float face = mix(0.02, 0.07, far) * smoothstep(2.0, 30.0, vDist);
     float top = step(0.499, vLocal.y) * 0.05;
     vec3 c = vC * (edge * mix(1.0, 0.3, far) + face + top);
     gl_FragColor = vec4(c * vA, 1.0);
@@ -550,7 +550,7 @@ const CELL_VS = /* glsl */ `
     vV = normalize(-mv.xyz);
     float sel = n == uSelN ? 0.35 : 0.0;
     vC = aCol.rgb * aCol.a * 0.42 * (1.0 + sel) + vec3(hot * 1.5);
-    vA = smoothstep(${(NEAR_RANGE + 0.5).toFixed(1)}, ${(NEAR_RANGE - 4).toFixed(1)}, abs(rel)) * smoothstep(900.0, 200.0, -mv.z);
+    vA = smoothstep(${(NEAR_RANGE + 0.5).toFixed(1)}, ${(NEAR_RANGE - 4).toFixed(1)}, abs(rel)) * smoothstep(900.0, 200.0, -mv.z) * (0.3 + 0.7 * smoothstep(3.0, 45.0, -mv.z));
   }`;
 
 const CELL_FS = /* glsl */ `

@@ -378,7 +378,7 @@ const CELL_VS = /* glsl */ `
     vN = normalize(normalMatrix * normal);
     vV = normalize(-mv.xyz);
     vC = aCol.rgb * aCol.a + vec3(arrive * 0.5 + uSeal * 0.9 + hot * 1.2);
-    vA = started * uAlpha;
+    vA = started * uAlpha * (0.35 + 0.65 * smoothstep(3.0, 45.0, -mv.z));
     if (started < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }`;
 
