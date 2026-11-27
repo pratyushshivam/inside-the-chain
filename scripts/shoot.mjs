@@ -6,7 +6,8 @@ import { createServer } from "vite";
 import { readFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { chromium } = require("C:/Users/HP/trustedtrucks-pricing/node_modules/playwright-core");
+// playwright-core is not a dependency; point PW_CORE at any installed copy
+const { chromium } = require(process.env.PW_CORE || "playwright-core");
 
 const [outDir, stepsFile, w = "1600", h = "900", query = "?debug"] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });

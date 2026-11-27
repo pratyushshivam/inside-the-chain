@@ -17,7 +17,7 @@ Open http://localhost:5270.
 - `npm run build` typechecks and builds the static page into `dist`.
 - Address-bar switches: `?debug` (skips the intro, turns off the quality ladder, exposes `window.itc`), `?enter` (skip the intro only), `?clean` (no interface, for filming).
 - Under `?debug`: `itc.pose(x,y,z, lx,ly,lz)` puts the camera somewhere exactly; `itc.setMode("ocean" | "chain" | "pov")`; `itc.warpTo(block)`; `itc.searchFor(text)`; `itc.setPhoto(true)`; `itc.openAbout()`; `itc.hide()`.
-- Captures: `node scripts/shoot.mjs <outDir> <steps.json> [w] [h] [query]` starts Vite in-process and drives headed Chrome through Playwright (from `C:\Users\HP\trustedtrucks-pricing\node_modules\playwright-core`). Steps are `{"wait":s}`, `{"eval":"js"}`, `{"shot":"name"}`, `{"click":[x,y]}`, `{"key":"P"}`. `RECORD=<dir>` records a video, `MOBILE=1` emulates a phone, `INTEL=1` forces the Intel GPU (`--force_low_power_gpu`). The desktop app's preview pane throttles to about 15 fps, so measure frame rates only this way.
+- Captures: `node scripts/shoot.mjs <outDir> <steps.json> [w] [h] [query]` starts Vite in-process and drives headed Chrome through Playwright (set `PW_CORE` to an installed `playwright-core`). Steps are `{"wait":s}`, `{"eval":"js"}`, `{"shot":"name"}`, `{"click":[x,y]}`, `{"key":"P"}`. `RECORD=<dir>` records a video, `MOBILE=1` emulates a phone, `INTEL=1` forces the Intel GPU (`--force_low_power_gpu`). The desktop app's preview pane throttles to about 15 fps, so measure frame rates only this way.
 
 ## Data: all real, nothing simulated
 
