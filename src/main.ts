@@ -445,7 +445,9 @@ function closeAbout(): void {
   about.hidden = true;
 }
 const aboutInner = about.querySelector<HTMLElement>(".inner")!;
-aboutInner.addEventListener("pointerenter", () => {
+// only a pointer that moves over the card holds it: one resting where the Enter
+// button was (the card appears right under it) must not freeze the countdown
+aboutInner.addEventListener("pointermove", () => {
   aboutHeld = true;
   about.classList.add("held");
 });
