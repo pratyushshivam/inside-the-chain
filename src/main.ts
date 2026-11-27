@@ -662,8 +662,11 @@ function frame(): void {
     const k = Math.min(1, warp.t);
     const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     focus = warp.from + decompress(compress(warp.to - warp.from) * e);
+    const far = Math.min(1, Math.log10(1 + Math.abs(warp.to - warp.from)) / 6);
+    stage.kick(Math.sin(Math.PI * k) * 16 * far);
     if (k >= 1) {
       focus = warp.to;
+      stage.kick(0);
       const d = warp.done;
       warp = null;
       if (mode === "ocean") focus = displayHead;

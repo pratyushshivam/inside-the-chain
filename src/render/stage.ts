@@ -19,6 +19,16 @@ export class Stage {
   bloom: UnrealBloomPass;
   finish: ShaderPass;
   quality = 2; // 2 full, 1 reduced, 0 minimal
+  baseFov = 52;
+  private fovKick = 0;
+
+  /** Widen the lens during long flights, for a sense of speed. */
+  kick(deg: number): void {
+    if (Math.abs(deg - this.fovKick) < 0.01) return;
+    this.fovKick = deg;
+    this.camera.fov = this.baseFov + deg;
+    this.camera.updateProjectionMatrix();
+  }
   mobile: boolean;
   private flash = 0;
 
@@ -68,7 +78,8 @@ export class Stage {
     const bs = this.quality === 2 ? 0.5 : 0.35;
     this.bloom.setSize(Math.round(w * pr * bs), Math.round(h * pr * bs));
     this.camera.aspect = w / h;
-    this.camera.fov = w / h < 0.8 ? 64 : 52;
+    this.baseFov = w / h < 0.8 ? 64 : 52;
+    this.camera.fov = this.baseFov + this.fovKick;
     this.camera.updateProjectionMatrix();
     U.uPixel.value = pr * h / 900;
   }
