@@ -184,7 +184,7 @@ body.photo #brand, body.photo #search, body.photo #live, body.photo #modes, body
 #flashOverlay.go { animation: shot .7s ease-out; }
 @keyframes shot { 0% { opacity: 0.85; } 100% { opacity: 0; } }
 
-body.clean #brand, body.clean #search, body.clean #live, body.clean #modes, body.clean #corner, body.clean #timeline { display: none; }
+body.clean #brand, body.clean #search, body.clean #live, body.clean #modes, body.clean #corner, body.clean #timeline, body.clean #caption, body.clean #labels, body.clean #card, body.clean #aboutPanel, body.clean #photoBar, body.clean #intro { display: none !important; }
 
 @media (max-width: 720px) {
   #brand { top: 14px; left: 16px; }

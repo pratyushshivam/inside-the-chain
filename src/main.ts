@@ -88,6 +88,10 @@ const pov = new Pov({ stage, director, ocean, forge, chain, caption, captionOff,
 
 // ---------- live data ----------
 
+// Filming (debug only): hold arriving blocks and release them on cue, so a
+// recorded sequence can time its beats. Blocks stay real, only later.
+let holdBlocks = false;
+const heldBlocks: Block[] = [];
 const live = new Live({
   onTx(tx) {
     txCountWindow++;
@@ -99,6 +103,16 @@ const live = new Live({
     }
   },
   onBlock(b) {
+    if (holdBlocks) {
+      heldBlocks.push(b);
+      return;
+    }
+    onLiveBlock(b);
+  },
+});
+
+function onLiveBlock(b: Block): void {
+  {
     const t = now();
     putFull(b);
     head = Math.max(head, b.number);
@@ -125,8 +139,8 @@ const live = new Live({
     ocean.rerank(b.baseFee, t + 3);
     pov.onBlock(b, t);
     updateLive();
-  },
-});
+  }
+}
 
 // ---------- modes ----------
 
@@ -802,6 +816,26 @@ if (DEBUG) {
     },
     now, THREE, caption, closeCard, cardShown, FORGE_POS, txByHash,
     hide: () => document.body.classList.add("clean"),
+    hold: (on: boolean) => (holdBlocks = on),
+    /** Dock every held block but the newest straight onto the chain, then forge the newest. */
+    releaseBlock: () => {
+      const b = heldBlocks.pop();
+      if (!b) return 0;
+      for (const o of heldBlocks.splice(0)) {
+        // a skipped block still takes its transactions out of the ocean
+        for (const tx of o.txs ?? []) {
+          const i = ocean.byHash.get(tx.hash);
+          if (i !== undefined) ocean.remove(i, now(), true);
+          ocean.dropNonce(tx.from, tx.nonce, now());
+        }
+        chain.addBlock(o);
+      }
+      onLiveBlock(b);
+      return b.number;
+    },
+    heldCount: () => heldBlocks.length,
+    /** Fetch a range of blocks into the cache ahead of a flight (filming). */
+    prefetch: (from: number, to: number) => blocksLite(Array.from({ length: to - from + 1 }, (_, k) => from + k)).then((bs) => bs.length),
     openAbout,
     setPhoto,
     epoch,
